@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Pokémon — 1ª e 2ª Geração</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 28px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .badge {
+      display: inline-block;
+      background: #334155;
+      color: #cbd5e1;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .stage {
+      background: #0f172a;
+      border-radius: 12px;
+      height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      border: 1px solid #1e293b;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage img {
+      max-width: 190px;
+      max-height: 190px;
+      object-fit: contain;
+      user-select: none;
+    }
+
+    .status {
+      font-size: 0.9rem;
+      color: #94a3b8;
+    }
+
+    .answer-box {
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 22px;
+    }
+
+    .pokemon-name {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #facc15;
+      text-transform: capitalize;
+      letter-spacing: 0.5px;
+    }
+
+    .hidden-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 2px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+    }
+
+    button {
+      flex: 1;
+      padding: 13px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    #btn-reveal {
+      background: #eab308;
+      color: #0f172a;
+    }
+
+    #btn-reveal:hover {
+      background: #facc15;
+    }
+
+    #btn-next {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+
+    #btn-next:hover {
+      background: #60a5fa;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="badge" id="gen-badge">Carregando...</div>
+
+    <div class="stage">
+      <span class="status" id="status-msg">Buscando Pokémon...</span>
+      <img id="pokemon-img" alt="Pokémon" style="display: none;" />
+    </div>
+
+    <div class="answer-box">
+      <div id="pokemon-name" class="hidden-name">???</div>
+    </div>
+
+    <div class="controls">
+      <button id="btn-reveal" type="button">Revelar Nome</button>
+      <button id="btn-next" type="button">Próximo</button>
+    </div>
+  </main>
+
+  <script>
+    const TOTAL_POKEMONS = 251; // 1ª geração (1-151) + 2ª geração (152-251)
+    let nomesPokemons = [];
+    let pokemonAtual = null;
+    let revelado = false;
+
+    const badgeEl = document.getElementById("gen-badge");
+    const statusEl = document.getElementById("status-msg");
+    const imgEl = document.getElementById("pokemon-img");
+    const nameEl = document.getElementById("pokemon-name");
+    const btnReveal = document.getElementById("btn-reveal");
+    const btnNext = document.getElementById("btn-next");
+
+    function getArtworkUrl(id) {
+      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+    }
+
+    function formatarNome(nome) {
+      return nome
+        .split("-")
+        .map((parte) => parte.charAt(0).toUpperCase() + parte.slice(1))
+        .join(" ");
+    }
+
+    function sorteiaPokemon() {
+      const id = Math.floor(Math.random() * TOTAL_POKEMONS) + 1;
+      const geracao = id <= 151 ? "1ª Geração" : "2ª Geração";
+      const numeroFormatado = String(id).padStart(3, "0");
+
+      pokemonAtual = {
+        id,
+        nome: nomesPokemons[id - 1] || `Pokémon #${numeroFormatado}`,
+        geracao,
+        numeroFormatado
+      };
+
+      revelado = false;
+      nameEl.textContent = "???";
+      nameEl.className = "hidden-name";
+      badgeEl.textContent = `${geracao} • #${numeroFormatado}`;
+
+      statusEl.style.display = "block";
+      statusEl.textContent = "Carregando imagem...";
+      imgEl.style.display = "none";
+
+      imgEl.onload = () => {
+        statusEl.style.display = "none";
+        imgEl.style.display = "block";
+      };
+
+      imgEl.onerror = () => {
+        statusEl.textContent = "Erro ao carregar imagem. Clique em Próximo.";
+        imgEl.style.display = "none";
+      };
+
+      imgEl.src = getArtworkUrl(id);
+    }
+
+    function revelarNome() {
+      if (!pokemonAtual || revelado) return;
+      revelado = true;
+      nameEl.textContent = formatarNome(pokemonAtual.nome);
+      nameEl.className = "pokemon-name";
+    }
+
+    async function inicializarJogo() {
+      try {
+        const res = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${TOTAL_POKEMONS}&offset=0`);
+        const data = await res.json();
+        nomesPokemons = data.results.map((item) => item.name);
+      } catch (err) {
+        // Caso não haja resposta da API, o jogo ainda funciona mostrando o número
+        nomesPokemons = [];
+      }
+      sorteiaPokemon();
+    }
+
+    btnReveal.addEventListener("click", revelarNome);
+    btnNext.addEventListener("click", sorteiaPokemon);
+
+    inicializarJogo();
+  </script>
+</body>
+</html>
